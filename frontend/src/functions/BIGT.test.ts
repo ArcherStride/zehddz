@@ -1,0 +1,12 @@
+// 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+import { describe, expect, it } from "vitest";
+import { FUNCTIONS } from "./registry";
+
+// Stub scaffolded by scripts/new_function.py. Put pure parsing/formatting logic in its own file and test it here.
+describe("BIGT registry entry", () => {
+  it("is registered with a loader", () => {
+    const def = FUNCTIONS.get("BIGT");
+    expect(def).toBeDefined();
+    expect(def?.load).toBeTypeOf("function");
+  });
+});

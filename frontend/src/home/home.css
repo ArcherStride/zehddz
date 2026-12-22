@@ -1,0 +1,44 @@
+/* 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh */
+/* HOME page and ticker tape. Terminal look: flat, colour only for meaning (up / down / warn / err), no shadows or radii.
+   ONE documented exception to "no animations": the tape is motion by definition. It is a single CSS transform animation on
+   one element (the track), paused on hover and when the tab is hidden, and switched off for prefers-reduced-motion. */
+
+/* --- ticker tape --- */
+.tape { overflow: hidden; white-space: nowrap; height: var(--row); line-height: var(--row); flex: none; border-bottom: 1px solid var(--line); background: var(--bar); }
+.tape-track { display: flex; width: max-content; animation: tape-scroll var(--tape-dur, 60s) linear infinite; }
+/* Each half is at least one screen wide, so a short tape still loops without a gap. */
+.tape-half { display: flex; flex: none; min-width: 100vw; }
+.tp { padding: 0 14px; flex: none; }
+.tp-l { color: var(--fg); }
+.tp-v { color: var(--val); }
+@keyframes tape-scroll { to { transform: translateX(-50%); } }
+.tape:hover .tape-track, .tape[data-paused] .tape-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .tape { overflow-x: auto; }
+  .tape-track { animation: none; }
+  .tape-half[aria-hidden] { display: none; }
+}
+
+/* --- HOME blocks --- */
+.home-date { color: var(--hdr); }
+/* Each block is a tile (components/Tile.tsx: border, header strip, `CODE >` link); the grid only places them. */
+.home-grid { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-auto-rows: max-content; /* never squeeze a block to fit: the page scrolls instead of cutting its last rows */ grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 4px; padding: 4px 0; align-content: start; }
+.home-grid .tile { margin: 0; }
+/* The block the keyboard cursor is in: its header strip turns the selection blue (same colour as the selected row). */
+.hb.on .tile-h { background: var(--bar-hi); color: var(--val); }
+.hb.on .tile-go { color: var(--val); }
+.hb-sub { padding: 0 6px; color: var(--fg-dim); }
+.hb-note { padding: 0 6px; }
+/* The row itself (.hr) and headline rows (.hn) are in components/headline.css. */
+/* quote row: label, last, change % (right aligned so the digits line up) */
+.hq .hq-l { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hq .hq-v { flex: none; min-width: 11ch; text-align: right; color: var(--val); }
+.hq .hq-p { flex: none; min-width: 9ch; text-align: right; }
+:root[data-mode="gui"] .home-grid { gap: 6px; }
+:root[data-mode="gui"] .home-grid .tile-b { padding: 2px 0; } /* rows bring their own side padding, so the row under the cursor is full width */
+:root[data-mode="gui"] :is(.hb-sub, .hb-note) { padding: 0 8px; }
+/* Three columns leave the tenth block alone on the last row: let it take the whole row, where its headlines fit uncut. */
+:root[data-mode="gui"] .home { container-type: inline-size; }
+@container (min-width: 1032px) and (max-width: 1383px) {
+  :root[data-mode="gui"] .home-grid > .tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+}

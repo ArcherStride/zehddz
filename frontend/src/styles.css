@@ -1,0 +1,280 @@
+/* Utilitarian by design: no shadows, radii, gradients, transitions or web fonts. */
+:root {
+  --bg: #000000;
+  /* Hues measured from recordings of a professional terminal (2026-11-05). Red and blue were lifted on 2026-12-22: the measured ones
+     (#de120c, #0c84fc) were too dark to read as 12 px text on black. */
+  --fg: #f69c2a;
+  --fg-dim: #b0801f;
+  --up: #36e42a;
+  --down: #ff3b52;
+  --sel: #1e66a8;
+  --accent: #4aa3ff;
+  --warn: #fcfc54;
+  --err: #ff3b52;
+  --line: #3a3a3a;
+  /* Extra surface tokens (not theme-checked): data values, gray header bands, red menu band. */
+  --val: #d8d8d8;
+  --row-sel: #143e64; /* the selected ROW: a quiet navy, so green, red and amber cells stay readable on it. --sel is the active CHOICE (tab, range) */
+  --bar: #242424;
+  --bar-hi: #3d3d3d; /* focused window title band */
+  --hdr: #d9d9d9;
+  --menu: #7e001e;
+  --menu-fg: #ffffff;
+  /* Pro-terminal tokens, used by GUI mode (gui.css). They follow the theme, so a theme switch never leaves them unreadable. */
+  --field: var(--fg); --field-fg: var(--bg); /* input fields and dropdowns */
+  --go: var(--up); --go-fg: var(--bg); /* the GO key */
+  --font-base: "JetBrains Mono", "IBM Plex Mono", Consolas, "Cascadia Mono", Menlo, monospace;
+  /* --font-user is set by the SETTINGS font option (settings/font.ts); when unset the built-in stack applies. */
+  --font: var(--font-user, var(--font-base));
+  --fs: 12px;
+  --row: 16px;
+}
+/* Themes (Phase 10): each one defines every colour token (settings/themes.test.ts checks it). Switch: THEME name. */
+:root[data-theme="green"] {
+  --bg: #000000; --fg: #33ff66; --fg-dim: #1f9940; --up: #00ffd0; --down: #ff5c5c;
+  --sel: #0f2a16; --accent: #e0ffe0; --warn: #ffd60a; --err: #ff5c5c; --line: #0d3318;
+  --row-sel: #0f2a16;
+}
+:root[data-theme="white"] {
+  --bg: #000000; --fg: #ffffff; --fg-dim: #c0c0c0; --up: #00ff66; --down: #ff4040;
+  --sel: #333333; --accent: #00d0ff; --warn: #ffff00; --err: #ff4040; --line: #808080;
+  --row-sel: #333333;
+}
+:root[data-theme="light"] {
+  --bg: #ffffff; --fg: #1a1a1a; --fg-dim: #5c5c5c; --up: #007a3d; --down: #c4161c;
+  --sel: #dcdcdc; --accent: #0055b3; --warn: #8a5a00; --err: #c4161c; --line: #b0b0b0;
+  --val: #000000; --bar: #e6e6e6; --bar-hi: #c4c4c4; --hdr: #333333; --menu: #b00000; --menu-fg: #ffffff;
+  --row-sel: #b8d0f0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; background: var(--bg); color: var(--fg); }
+body {
+  font: var(--fs)/var(--row) var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+input, button { font: inherit; color: inherit; background: none; border: 0; outline: 0; }
+:focus-visible { outline: 1px solid var(--fg); outline-offset: -1px; }
+
+.app { display: grid; grid-template-rows: 22px 1fr 16px 18px; height: 100%; }
+/* Ticker tape in the global top bar (setting `tape`): one extra row under the top bar. The tape itself is home/home.css (lazy). */
+.app.has-tape { grid-template-rows: 22px var(--row) 1fr 16px 18px; }
+.tape-slot { overflow: hidden; min-width: 0; }
+
+/* The wrapper around [sidebar] + workspace exists in both modes (so switching never remounts panels). In terminal mode it
+   vanishes from the layout; gui.css makes it a flex row. */
+.app-body { display: contents; }
+
+/* Top bar */
+.top { display: flex; align-items: center; border-bottom: 1px solid var(--line); height: 22px; min-width: 0; }
+.brand { padding: 0 6px; color: var(--bg); background: var(--fg); font-weight: bold; height: 100%; line-height: 22px; }
+.cmd { position: relative; display: flex; align-items: center; flex: 1 1 auto; min-width: 120px; height: 100%; background: var(--bar); }
+.cmd input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 6px 0 2px; caret-color: var(--warn); color: var(--warn); text-transform: uppercase; font-weight: bold; }
+.cmd input::placeholder { color: var(--fg-dim); font-weight: normal; }
+/* Prompt chevron and GO key: yellow command-entry field; GO is Enter. */
+.cmd-pr { flex: none; padding: 0 0 0 6px; color: var(--warn); font-weight: bold; }
+.cmd-go { flex: none; align-self: stretch; padding: 0 6px; margin: 2px 2px 2px 0; line-height: 18px; color: var(--bg); background: var(--warn); font-weight: bold; }
+.cmd.focus { outline: 1px solid var(--warn); outline-offset: -1px; }
+.cmd input:focus-visible { outline: 0; } /* the frame around the whole box already shows the focus */
+.ac { position: absolute; left: 0; top: 22px; z-index: 20; min-width: 420px; max-width: 100%;
+  background: var(--bar); border: 1px solid var(--line); }
+.ac div { display: grid; grid-template-columns: 130px minmax(0, 1fr) 84px; column-gap: 8px; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+.ac div > span { overflow: hidden; text-overflow: ellipsis; } /* a long name is cut, never printed over its neighbour */
+.ac div.on { background: var(--row-sel); color: var(--val); }
+.ac b { color: var(--val); } /* the letters that match what was typed */
+.ac .k { color: var(--fg-dim); text-align: right; }
+/* Grouped suggestions (command/groupSuggestions.ts): FUNCTIONS and SECURITIES titles, rows with a white code and an amber title,
+   and a dim "More ..." row. Both modes; no radius or hover here (the GUI adds its own in gui.css). */
+.ac .ac-h { display: block; color: var(--fg-dim); font-size: 0.85em; letter-spacing: 0.06em; border-top: 1px solid var(--line); }
+.ac .ac-h:first-child { border-top: 0; }
+.ac .ac-fn > :first-child, .ac .ac-sec > :first-child { color: var(--val); }
+.ac .ac-fn > :nth-child(2), .ac .ac-sec > :nth-child(2) { color: var(--fg); }
+.ac .ac-fn { grid-template-columns: 130px minmax(0, 1fr); }
+.ac .ac-more { display: block; color: var(--fg-dim); font-style: italic; }
+.msg { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.msg.err { color: var(--err); }
+.msg.info { color: var(--accent); }
+.clock { display: flex; gap: 10px; padding: 0 8px; white-space: nowrap; border-left: 1px solid var(--line); height: 100%; align-items: center; }
+.mk { color: var(--fg-dim); }
+.mk.open { color: var(--up); }
+.mk.early { color: var(--up); }
+.mk.hol { color: var(--warn); }
+
+/* Workspace */
+.ws { position: relative; min-height: 0; min-width: 0; display: flex; }
+.split { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }
+.split.h { flex-direction: column; }
+.panel { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; border: 1px solid var(--line); contain: strict; }
+.panel.focus { border-color: var(--fg); }
+.panel.focus .ph { background: var(--bar-hi); border-bottom-color: var(--fg); }
+.ph .tk { color: var(--fg); font-weight: bold; }
+.ph .fnm { color: var(--val); }
+/* Title bar: dark band on idle panels, solid amber bar with inverted id chip on the focused one. */
+/* Window title bar: dark gray band with the panel number in an amber chip; the focused window gets white text and an amber frame. */
+.ph { display: flex; height: 16px; padding: 0 4px 0 0; gap: 8px; background: var(--bar); color: var(--hdr); white-space: nowrap; overflow: hidden; flex: none; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+.panel.focus .ph { color: var(--val); font-weight: bold; }
+.ph .id { color: var(--bg); background: var(--fg-dim); padding: 0 5px; font-weight: bold; }
+.panel.focus .ph .id { background: var(--fg); }
+/* Phase 22 link group chip: dim dot when unlinked; each group its own colour (the colour IS the group). */
+.ph .ph-link { flex: none; font: inherit; border: 0; padding: 0 4px; background: none; color: var(--fg-dim); cursor: pointer; }
+.ph .ph-link.link-A { background: var(--accent); color: var(--bg); }
+.ph .ph-link.link-B { background: var(--up); color: var(--bg); }
+.ph .ph-link.link-C { background: var(--down); color: var(--bg); }
+.ph .ph-link.link-D { background: var(--sel); color: var(--fg); }
+/* Window-frame menus (RECENT / RELATED / OPTIONS, Alt+M) */
+.panel { position: relative; }
+.ph .wm-sp { flex: 1; }
+.ph .wm-t { color: var(--hdr); font-weight: normal; cursor: default; }
+.ph .wm-t.on { color: var(--bg); background: var(--fg); padding: 0 4px; }
+/* "?" help key at the far right of every panel title bar: the yellow (--warn) command-entry colour, text in the ground colour like GO.
+   Square, no hover (Terminal rule); the GUI adds a radius and a hover in gui.css. */
+.ph .ph-help { flex: none; align-self: center; height: 14px; line-height: 14px; padding: 0 6px; background: var(--warn); color: var(--bg); font-weight: bold; text-transform: none; cursor: pointer; }
+/* GUI-only "Related functions" button; hidden in Terminal (it is only rendered in GUI, this keeps the class inert anywhere else). */
+.ph .ph-rel { display: none; }
+.wm { position: absolute; top: 16px; right: 0; z-index: 10; min-width: 260px; max-height: calc(100% - 16px); overflow-y: auto; background: var(--bg); border: 1px solid var(--fg); }
+.wm div { padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm div.on { background: var(--row-sel); color: var(--val); }
+.wm .wm-n { color: var(--val); display: inline-block; width: 3ch; }
+.wm .wm-hint { color: var(--fg-dim); border-top: 1px solid var(--line); }
+.pb { flex: 1 1 auto; overflow: auto; padding: 2px 4px; min-height: 0; }
+
+/* Tables (DOM tables only for small static content; live grids are canvas) */
+.t { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.t td, .t th { padding: 0 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: normal; }
+.t th { color: var(--hdr); background: var(--bar); }
+:where(.t .n) { color: var(--val); }
+.t .n { text-align: right; }
+.t.sources :is(td, th):last-child { padding-left: 2ch; } /* text right after a right-aligned number needs a gap */
+.t tr.on { background: var(--row-sel); }
+.dim { color: var(--fg-dim); }
+.acc { color: var(--accent); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.err { color: var(--err); }
+/* PanelNote (components/PanelNote.tsx): loading / empty / error / stale states, same look in both modes. */
+.pnote { padding: 12px 10px; line-height: 1.5; }
+.pnote-loading .pnote-msg { color: var(--fg-dim); }
+.pnote-empty .pnote-msg { color: var(--fg); }
+.pnote-error .pnote-msg { color: var(--err); }
+.pnote-stale .pnote-msg { color: var(--fg-dim); }
+.pnote-hint { color: var(--fg-dim); margin-top: 4px; }
+.warn { color: var(--warn); }
+h2 { font-size: inherit; font-weight: bold; color: var(--val); background: var(--bar); padding: 0 4px; margin: 4px 0 2px; text-transform: uppercase; }
+
+/* Status bar */
+.status { display: flex; gap: 12px; align-items: center; padding: 0 6px; background: var(--bar); color: var(--hdr); white-space: nowrap; overflow: hidden; }
+.status .sp { flex: 1; }
+.status > span + span { border-left: 1px solid var(--line); padding-left: 8px; }
+.status .sp, .status .alrt-flash { border-left: 0; }
+/* TERMINAL | GUI switch (both modes): the current shell is in reverse video. Hover and rounding are GUI-only (gui.css). */
+.mode-toggle { display: inline-flex; gap: 4px; align-items: center; }
+.mode-toggle .mt-btn { padding: 0 4px; cursor: pointer; color: var(--hdr); }
+.mode-toggle .mt-btn.on { color: var(--bg); background: var(--fg); font-weight: bold; }
+.dot::before { content: "\25A0"; }
+.dot { margin-right: 4px; }
+/* Function-key hint row: one line, keys in reverse video. Text comes from the bindings in force. */
+.keys { display: flex; gap: 10px; align-items: center; padding: 0 6px; background: var(--bg); color: var(--fg-dim); white-space: nowrap; overflow: hidden; border-top: 1px solid var(--line); }
+.keys b { color: var(--bg); background: var(--fg); font-weight: bold; padding: 0 3px; margin-right: 3px; }
+
+/* Overlays */
+.overlay { position: absolute; inset: 0; z-index: 30; background: var(--bg); border: 1px solid var(--fg); padding: 4px 8px; overflow: auto; }
+.hud { position: fixed; right: 4px; bottom: 38px; z-index: 40; width: 300px; background: var(--bg); border: 1px solid var(--fg); padding: 2px 6px; pointer-events: none; }
+.hud .t td:last-child { text-align: right; }
+
+/* Canvas grid fills the rest of its panel */
+.fn { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.fn > .grid { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+/* Phase 14: chart or heat map under a table */
+.fn > .vis { flex: 0 0 40%; min-height: 120px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.vis .xychart, .vis .heatmap { flex: 1 1 auto; min-height: 0; position: relative; }
+.vis canvas { display: block; }
+.grid canvas { display: block; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The views inside a panel (components/TabRow.tsx): grey chips, the open one blue. The number is the key that opens it. */
+.tabs { display: flex; flex-wrap: wrap; gap: 1px; flex: none; padding: 1px 0; }
+.tabs span { padding: 0 8px; background: var(--bar-hi); color: var(--hdr); white-space: nowrap; cursor: pointer; }
+.tabs i { font-style: normal; color: var(--fg); }
+.tabs .on { background: var(--sel); color: var(--val); font-weight: bold; }
+.tabs .on i { color: inherit; }
+.mov-tabs { display: flex; flex-wrap: wrap; gap: 0 12px; flex: none; } /* market switch, then the tables of that market */
+/* The other themes (amber sets no attribute) have a selection colour close to the idle chip, so the open view takes the accent. */
+:root[data-theme] .tabs .on { background: var(--accent); color: var(--bg); }
+.summary { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--line); }
+.summary + .summary { border-top: 0; } /* one rule above a stack of notes, not one above each */
+.line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+/* A function's first info line is its red menu band (title in yellow, hints in light gray). */
+.fn > .line:first-child:not(.err):not(.warn) { background: var(--menu); color: var(--menu-fg); padding: 0 4px; margin: -2px -4px 1px; }
+.fn > .line:first-child .acc { color: var(--warn); font-weight: bold; }
+.fn > .line:first-child .dim { color: var(--hdr); }
+.fn > .line:first-child .down, .fn > .line:first-child .err { color: #ffb3b3; }
+.big { font-size: 20px; line-height: 24px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 16px; }
+.kv div { display: flex; justify-content: space-between; white-space: nowrap; overflow: hidden; }
+.kv span:first-child { color: var(--fg-dim); }
+.desc { color: var(--fg); white-space: pre-wrap; margin-top: 4px; max-width: 120ch; }
+.chart { flex: 1 1 auto; min-height: 0; position: relative; }
+.picker { position: absolute; top: 4px; left: 4px; z-index: 5; background: var(--bg); border: 1px solid var(--fg); padding: 2px 6px; max-height: calc(100% - 8px); overflow-y: auto; }
+/* GP object tree (Phase 21): the row the cursor is on. */
+.picker .sel { background: var(--row-sel); }
+
+/* --- Phase 8 --- */
+.alrt-flash { background: var(--warn); color: var(--bg); padding: 0 4px; }
+.import { flex: none; border-top: 1px solid var(--line); max-height: 60%; overflow: auto; }
+.ai-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 0; }
+.ai-turn { margin-bottom: 8px; }
+.ai-answer { white-space: pre-wrap; word-break: break-word; }
+.ai-in { flex: none; display: flex; gap: 6px; border-top: 1px solid var(--line); padding-top: 2px; }
+.ai-input { flex: 1; min-width: 0; background: var(--fg); color: var(--bg); font: inherit; padding: 0 4px; }
+.ai-input::placeholder { color: var(--bg); opacity: 0.6; }
+.runline { background: var(--fg); color: var(--bg); border: 0; padding: 0 4px; font: inherit; width: 40ch; }
+.import textarea { width: 100%; height: 8em; background: var(--bg); color: var(--fg); border: 1px solid var(--line); font: inherit; resize: none; }
+
+/* --- Phase 9: CORR heat (colour carries the sign; strength steps with |r| 0.2 / 0.4 / 0.7) --- */
+.corr { position: relative; overflow: auto; flex: 1 1 auto; min-height: 0; }
+.corr-t { width: auto; }
+.corr-t th, .corr-t td { min-width: 6ch; padding: 0 6px; }
+.corr-t td.cur { outline: 1px solid var(--fg); outline-offset: -1px; }
+.corr-t td.h-na, .corr-t td.h-z { color: var(--fg-dim); }
+.corr-t td.h-p1 { color: var(--up); opacity: .6; }
+.corr-t td.h-p2 { color: var(--up); }
+.corr-t td.h-p3 { color: var(--up); font-weight: bold; background: var(--sel); }
+.corr-t td.h-m1 { color: var(--down); opacity: .6; }
+.corr-t td.h-m2 { color: var(--down); }
+.corr-t td.h-m3 { color: var(--down); font-weight: bold; background: var(--sel); }
+
+/* --- Phase 10: vim mode indicator --- */
+.cmd .vim { position: absolute; right: 34px; top: 0; color: var(--accent); pointer-events: none; }
+.cmd[data-vim="normal"] input { caret-color: transparent; }
+.cmd[data-vim="normal"] input::selection { background: var(--fg); color: var(--bg); }
+
+/* --- Phase 11 --- */
+.keyreq { color: var(--warn); }
+.keyedit { flex: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 2px 0; }
+.keyfield { display: block; white-space: nowrap; }
+.keyedit input { background: var(--bg); color: var(--fg); border: 1px solid var(--fg-dim); font: inherit; width: 44ch; padding: 0 4px; outline: none; }
+.keyedit input:focus { border-color: var(--accent); }
+
+/* --- Phase 19 --- */
+.imap { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+.imap canvas { display: block; }
+.imap-legend { flex: none; display: flex; gap: 1px; margin: 2px 0; }
+.imap-legend span { color: var(--bg); padding: 0 6px; }
+
+/* --- Strategy editor (BT EDIT, CodeMirror): the box and the sandbox error marker are styled in bt/codeEditor.ts --- */
+.import.editor { overflow: hidden; }
+
+/* ORD (Phase 18): the paper / live banner must be impossible to miss; live is red and heavy, paper is calm. */
+.ord-banner { padding: 2px 6px; margin: 2px 0; font-weight: bold; letter-spacing: 0.08em; }
+.ord-paper { background: var(--bar-hi, var(--bar)); color: var(--val); border: 1px solid var(--line); } /* calm: --up is only for prices that went up (DESIGN.md) */
+.ord-ticket { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.ord-in { background: var(--field); color: var(--field-fg); border: 1px solid var(--field); font: inherit; padding: 0 4px; text-transform: uppercase; }
+.ord-in:focus { border-color: var(--accent); }
+.ord-btn { border: 1px solid var(--fg-dim); padding: 0 8px; cursor: pointer; }
+.ord-btn:disabled { opacity: 0.4; cursor: default; }
+.ord-review { border: 1px solid var(--fg-dim); padding: 2px 6px; margin: 4px 0; }
+.ord-edit { margin: 4px 0; }
+.ord-h { margin-top: 6px; }
+.ord-sel { background: var(--sel); color: var(--val); }
+/* SETTINGS: a click on a line changes it */
+.settings tr[data-row] { cursor: pointer; }
